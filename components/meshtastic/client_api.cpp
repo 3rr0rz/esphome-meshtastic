@@ -447,9 +447,11 @@ void Meshtastic::client_handle_toradio_(const std::vector<uint8_t> &buf, ClientS
 // ---------------------------------------------------------------------------
 void Meshtastic::fill_metadata_(meshtastic_DeviceMetadata &md) {
   memset(&md, 0, sizeof(md));
-  strncpy(md.firmware_version, "2.7.0.esphome", sizeof(md.firmware_version) - 1);
+  strncpy(md.firmware_version, "2.8.4.esphome", sizeof(md.firmware_version) - 1);
   md.device_state_version = 24;
+#ifdef USE_ETHERNET
   md.hasEthernet = true;
+#endif
 #ifdef USE_WIFI
   md.hasWifi = true;
 #endif

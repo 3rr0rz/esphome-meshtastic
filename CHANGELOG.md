@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Regenerate bundled nanopb definitions from the protobuf revision in Meshtastic
+  firmware `2.8.4.518d1da` (beta).
+- Add local ESPHome sensors for channel utilization, transmit airtime and known node count.
+- Reject malformed coordinates and conflicting hemisphere signs during validation.
+- Add reproducible protobuf generation and a build-only ESPHome test configuration.
+
 ## v5
 
 - Packet history for clients: every packet received from the mesh is kept in PSRAM

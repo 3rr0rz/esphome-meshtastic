@@ -1,8 +1,8 @@
 import base64
 import inspect
+from .coordinates import parse_latitude, parse_longitude
 import esphome.codegen as cg
 import esphome.config_validation as cv
-import re
 from esphome.components import sx126x, sx127x
 from esphome.const import (
     CONF_ID,
@@ -162,50 +162,13 @@ NODE_SCHEMA = cv.Schema(
     cv.has_at_least_one_key(CONF_NODENUM, CONF_PRIVATEKEY),
 )
 
-LAT_LON_REGEX = re.compile(
-    r"([+\-])?\s*"
-    r"(?:([0-9]+)\s*°)?\s*"
-    r"(?:([0-9]+)\s*[′\'])?\s*"
-    r'(?:([0-9]+)\s*[″"])?\s*'
-    r"([NESW])?"
-)
-
-
-def parse_latlon(value):
-    if isinstance(value, str) and value.endswith("°"):
-        # strip trailing degree character
-        value = value[:-1]
-    try:
-        return cv.float_(value)
-    except cv.Invalid:
-        pass
-
-    value = cv.string_strict(value)
-    m = LAT_LON_REGEX.match(value)
-
-    if m is None:
-        raise cv.Invalid("Invalid format for latitude/longitude")
-    sign = m.group(1)
-    deg = m.group(2)
-    minute = m.group(3)
-    second = m.group(4)
-    d = m.group(5)
-
-    val = float(deg or 0) + float(minute or 0) / 60 + float(second or 0) / 3600
-    if sign == "-":
-        val *= -1
-    if d and d in "SW":
-        val *= -1
-    return val
-
-
 POSITION_SCHEMA = cv.Schema(
     {
         cv.Required(CONF_LATITUDE): cv.All(
-            parse_latlon, cv.float_range(min=-90, max=90)
+            parse_latitude, cv.float_range(min=-90, max=90)
         ),
         cv.Required(CONF_LONGITUDE): cv.All(
-            parse_latlon, cv.float_range(min=-180, max=180)
+            parse_longitude, cv.float_range(min=-180, max=180)
         ),
         cv.Optional(CONF_ALTITUDE, default=0): cv.int_,
         cv.Optional(CONF_BROADCAST_INTERVAL, default="3h"): cv.update_interval,

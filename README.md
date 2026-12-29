@@ -12,6 +12,12 @@ Fork of [Andrik45719/esphome-meshtastic](https://github.com/Andrik45719/esphome-
 Changes per release: [CHANGELOG.md](CHANGELOG.md) and
 [Releases](https://github.com/kernelorg/esphome-meshtastic/releases).
 
+This fork tracks the protobuf definitions used by Meshtastic firmware
+[`2.8.4.518d1da` (beta)](https://github.com/meshtastic/firmware/releases/tag/v2.8.4.518d1da),
+at protobuf commit `65c3d2893dae5685ac835695d998d217d541bf6d`.
+ESPHome builds its own firmware from this component. It does not install the official
+Meshtastic firmware. Protocol compatibility on physical radios remains to be verified.
+
 [![asciicast](https://asciinema.org/a/1041922.svg)](https://asciinema.org/a/1041922)
 
 ## Features
@@ -27,6 +33,7 @@ Changes per release: [CHANGELOG.md](CHANGELOG.md) and
 - Home Assistant entities: received text, destination, send; `on_text_message` trigger
 - UDP bridge and `packet_transport` platform
 - Builds with Ethernet only (no `wifi:` needed)
+- Local diagnostic sensors for channel utilization, transmit airtime and known node count
 
 ## Getting Started
 
@@ -40,7 +47,7 @@ Changes per release: [CHANGELOG.md](CHANGELOG.md) and
 
 ```yaml
 external_components:
-  - source: github://kernelorg/esphome-meshtastic@v5   # pin a release tag
+  - source: github://3rr0rz/esphome-meshtastic@main
     components: [meshtastic]
     refresh: 24h
 ```
@@ -459,6 +466,46 @@ subnets).
 
 **Nothing published to MQTT for another node.** That node must allow MQTT ("OK to MQTT"), and the
 channel needs `uplink: true`.
+
+### Local diagnostic sensors
+
+These sensors report the component's local state. Their updates do not send packets.
+The radio metrics are unavailable when no radio parameters are configured.
+`known_nodes` counts entries in the component's in-memory node list.
+
+```yaml
+sensor:
+  - platform: meshtastic
+    meshtastic_id: mesh_node
+    type: channel_utilization
+    name: Mesh channel utilization
+  - platform: meshtastic
+    meshtastic_id: mesh_node
+    type: air_util_tx
+    name: Mesh transmit airtime
+  - platform: meshtastic
+    meshtastic_id: mesh_node
+    type: known_nodes
+    name: Mesh known nodes
+```
+
+Each sensor supports the standard ESPHome `update_interval` option, defaulting to 60 seconds.
+
+### Regenerating protobuf files
+
+Use the protobuf revision recorded above and install `nanopb==0.4.9.1` and
+`grpcio-tools` in a Python environment. From the repository root, run
+
+```sh
+git clone https://github.com/meshtastic/protobufs.git
+git -C protobufs checkout 65c3d2893dae5685ac835695d998d217d541bf6d
+python tools/regenerate_protos.py protobufs
+python tools/regenerate_protos.py protobufs --check
+```
+
+Run the local checks with `python -m unittest discover -s tests` and
+`esphome compile tests/compile.yaml`. The latter builds for an ESP32-C3 and downloads
+the ESP-IDF toolchain if needed. The test configuration is for compilation only.
 
 ## Resources
 

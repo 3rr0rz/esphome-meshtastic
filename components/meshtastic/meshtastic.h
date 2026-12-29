@@ -392,6 +392,11 @@ class Meshtastic : public Component
     this->lora_preamble_ = preamble;
   };
   void set_telemetry_interval(uint32_t ms) { this->telemetry_interval_ms_ = ms; };
+  // Local ESPHome sensors use the same accounting as DeviceMetrics.
+  bool has_radio_metrics() const { return this->lora_sf_ != 0 && this->lora_bw_hz_ != 0; }
+  float get_channel_utilization() { return this->channel_utilization_(); }
+  float get_air_util_tx() { return this->air_util_tx_(); }
+  size_t get_known_node_count() const { return this->nodes_.size(); }
   void set_client_history(uint16_t n) { this->history_size_ = n; };
   void set_client_api(uint16_t port, uint16_t tcp_port, uint8_t region, uint8_t preset) {
     this->client_api_port_ = port;

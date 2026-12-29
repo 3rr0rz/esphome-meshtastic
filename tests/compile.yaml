@@ -1,0 +1,66 @@
+# Build-only configuration. Replace the board and pins before using real hardware.
+esphome:
+  name: mesh-component-test
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+
+wifi:
+  ssid: build-test
+  password: build-test-only
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [meshtastic]
+
+spi:
+  clk_pin: GPIO10
+  mosi_pin: GPIO7
+  miso_pin: GPIO6
+
+sx126x:
+  id: radio
+  hw_version: sx1262
+  modulation: LORA
+  cs_pin: GPIO8
+  busy_pin: GPIO4
+  dio1_pin: GPIO3
+  rst_pin: GPIO5
+  rf_switch: true
+  tcxo_voltage: 1_8V
+  frequency: 869525000
+  spreading_factor: 11
+  bandwidth: 250_0kHz
+  coding_rate: CR_4_5
+  preamble_size: 16
+  sync_value: [0x20, 0xb0]
+  crc_enable: true
+  rx_start: true
+
+meshtastic:
+  - id: mesh
+    lora: radio
+    client_api:
+      port: 80
+      tcp_port: 4403
+      history: 32
+
+sensor:
+  - platform: meshtastic
+    meshtastic_id: mesh
+    type: channel_utilization
+    name: Mesh channel utilization
+  - platform: meshtastic
+    meshtastic_id: mesh
+    type: air_util_tx
+    name: Mesh transmit airtime
+  - platform: meshtastic
+    meshtastic_id: mesh
+    type: known_nodes
+    name: Mesh known nodes
