@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Send temperature and relative humidity from ESPHome sensors as Meshtastic
+  environment telemetry, including I²C sensors such as SHT3x.
+
 - Regenerate bundled nanopb definitions from the protobuf revision in Meshtastic
   firmware `2.8.4.518d1da` (beta).
 - Add local ESPHome sensors for channel utilization, transmit airtime and known node count.

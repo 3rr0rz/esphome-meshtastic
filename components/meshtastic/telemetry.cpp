@@ -93,7 +93,40 @@ void Meshtastic::send_telemetry_(bool mesh) {
   t.time = (uint32_t) ::time(nullptr);
   t.which_variant = meshtastic_Telemetry_device_metrics_tag;
   t.variant.device_metrics = this->own_device_metrics_();
+  if (mesh) {
+    ESP_LOGI(TAG, "Send telemetry: uptime=%" PRIu32 " ch_util=%.2f air_tx=%.2f", t.variant.device_metrics.uptime_seconds,
+             t.variant.device_metrics.channel_utilization, t.variant.device_metrics.air_util_tx);
+  }
+  this->send_telemetry_packet_(t, mesh);
+}
 
+#ifdef USE_SENSOR
+void Meshtastic::send_environment_(bool mesh) {
+  if (!mesh && !this->client_any_active_())
+    return;
+
+  meshtastic_Telemetry t = meshtastic_Telemetry_init_zero;
+  t.time = (uint32_t) ::time(nullptr);
+  t.which_variant = meshtastic_Telemetry_environment_metrics_tag;
+  auto &metrics = t.variant.environment_metrics;
+  if (this->environment_temperature_ != nullptr && this->environment_temperature_->has_state() &&
+      std::isfinite(this->environment_temperature_->state)) {
+    metrics.has_temperature = true;
+    metrics.temperature = this->environment_temperature_->state;
+  }
+  if (this->environment_humidity_ != nullptr && this->environment_humidity_->has_state() &&
+      std::isfinite(this->environment_humidity_->state) && this->environment_humidity_->state >= 0.0f &&
+      this->environment_humidity_->state <= 100.0f) {
+    metrics.has_relative_humidity = true;
+    metrics.relative_humidity = this->environment_humidity_->state;
+  }
+  if (!metrics.has_temperature && !metrics.has_relative_humidity)
+    return;
+  this->send_telemetry_packet_(t, mesh);
+}
+#endif
+
+void Meshtastic::send_telemetry_packet_(const meshtastic_Telemetry &t, bool mesh) {
   meshtastic_MeshPacket mp;
   memset(&mp, 0, sizeof(mp));
   if (this->channels_.empty())
@@ -107,9 +140,9 @@ void Meshtastic::send_telemetry_(bool mesh) {
   mp.decoded.portnum = meshtastic_PortNum_TELEMETRY_APP;
   mp.decoded.payload.size =
       pb_encode_to_bytes(mp.decoded.payload.bytes, sizeof(mp.decoded.payload.bytes), &meshtastic_Telemetry_msg, &t);
+  if (mp.decoded.payload.size == 0)
+    return;
   if (mesh) {
-    ESP_LOGI(TAG, "Send telemetry: uptime=%" PRIu32 " ch_util=%.2f air_tx=%.2f", t.variant.device_metrics.uptime_seconds,
-             t.variant.device_metrics.channel_utilization, t.variant.device_metrics.air_util_tx);
     meshtastic_Data decoded = mp.decoded;  // transmit_packet_encrypt() replaces the payload variant
     this->transmit_packet_encrypt(mp);
     mp.decoded = decoded;

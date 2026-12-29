@@ -3,7 +3,7 @@ import inspect
 from .coordinates import parse_latitude, parse_longitude
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import sx126x, sx127x
+from esphome.components import sensor, sx126x, sx127x
 from esphome.const import (
     CONF_ID,
     CONF_NAME,
@@ -65,6 +65,10 @@ CONF_PORT = "port"
 CONF_TCP_PORT = "tcp_port"
 CONF_HISTORY = "history"
 CONF_TELEMETRY_INTERVAL = "telemetry_interval"
+CONF_ENVIRONMENT = "environment"
+CONF_TEMPERATURE = "temperature"
+CONF_HUMIDITY = "humidity"
+CONF_INTERVAL = "interval"
 CONF_REGION = "region"
 CONF_MODEM_PRESET = "modem_preset"
 
@@ -97,6 +101,24 @@ CLIENT_API_SCHEMA = cv.Schema(
         cv.Optional(CONF_REGION, default="EU_868"): cv.enum(REGIONS, upper=True),
         cv.Optional(CONF_MODEM_PRESET, default="LONG_FAST"): cv.enum(MODEM_PRESETS, upper=True),
     }
+)
+
+
+def validate_environment_interval(value):
+    if value.total_milliseconds < 300000:
+        raise cv.Invalid("Environment interval must be at least 5 minutes")
+    return value
+
+
+ENVIRONMENT_SCHEMA = cv.Schema(
+    {
+        cv.Optional(CONF_TEMPERATURE): cv.use_id(sensor.Sensor),
+        cv.Optional(CONF_HUMIDITY): cv.use_id(sensor.Sensor),
+        cv.Optional(CONF_INTERVAL, default="30min"): cv.All(
+            cv.positive_time_period_milliseconds, validate_environment_interval
+        ),
+    },
+    cv.has_at_least_one_key(CONF_TEMPERATURE, CONF_HUMIDITY),
 )
 
 SendPacketAction = meshtastic_ns.class_(
@@ -228,6 +250,7 @@ CONFIG_SCHEMA = cv.All(
                     {cv.GenerateID(CONF_TRIGGER_ID): cv.declare_id(TextMessageTrigger)}
                 ),
                 cv.Optional(CONF_CLIENT_API): CLIENT_API_SCHEMA,
+                cv.Optional(CONF_ENVIRONMENT): ENVIRONMENT_SCHEMA,
                 # Own DeviceMetrics telemetry to the mesh (0 = only to connected clients)
                 cv.Optional(
                     CONF_TELEMETRY_INTERVAL, default="30min"
@@ -254,6 +277,14 @@ async def to_code(configs):
             if params := _lora_params(config[CONF_LORADEVICE]):
                 cg.add(var.set_lora_params(*params))
         cg.add(var.set_telemetry_interval(config[CONF_TELEMETRY_INTERVAL].total_milliseconds))
+        if environment := config.get(CONF_ENVIRONMENT):
+            cg.add(var.set_environment_interval(environment[CONF_INTERVAL].total_milliseconds))
+            if CONF_TEMPERATURE in environment:
+                temperature = await cg.get_variable(environment[CONF_TEMPERATURE])
+                cg.add(var.set_environment_temperature(temperature))
+            if CONF_HUMIDITY in environment:
+                humidity = await cg.get_variable(environment[CONF_HUMIDITY])
+                cg.add(var.set_environment_humidity(humidity))
 
         cg.add(var.set_hop_limit(config[CONF_HOPLIMIT]))
         cg.add(var.set_role(config[CONF_ROLE]))

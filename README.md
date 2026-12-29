@@ -467,6 +467,44 @@ subnets).
 **Nothing published to MQTT for another node.** That node must allow MQTT ("OK to MQTT"), and the
 channel needs `uplink: true`.
 
+### Environmental telemetry
+
+The optional `environment` block sends existing ESPHome sensor readings as
+Meshtastic `EnvironmentMetrics` on the primary channel. Any ESPHome sensor can be
+used, including I²C devices. Temperature must be in °C and relative humidity in %.
+Either reading may be omitted. For example, with an SHT3x
+
+```yaml
+i2c:
+  sda: GPIO0  # replace with your board's pins
+  scl: GPIO1
+
+sensor:
+  - platform: sht3xd
+    temperature:
+      id: air_temperature
+      name: Air temperature
+    humidity:
+      id: air_humidity
+      name: Air humidity
+    update_interval: 60s
+
+meshtastic:
+  - id: mesh_node
+    # Keep your existing radio, channel and node configuration here.
+    environment:
+      temperature: air_temperature
+      humidity: air_humidity
+      interval: 30min
+```
+
+`interval` controls radio broadcasts and defaults to 30 minutes. The minimum
+is 5 minutes. Connected Meshtastic clients receive local readings every minute.
+Values are taken from the latest published ESPHome sensor state. Missing,
+non-finite and out-of-range humidity readings are omitted. No environmental
+packet is sent when both readings are unavailable. Omit `environment` to
+disable these broadcasts.
+
 ### Local diagnostic sensors
 
 These sensors report the component's local state. Their updates do not send packets.

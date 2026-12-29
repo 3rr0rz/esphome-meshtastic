@@ -396,7 +396,17 @@ void Meshtastic::setup() {
   }
   this->load_learned_nodes_();
   // Device telemetry: to connected clients every minute, to the mesh every telemetry_interval
-  this->set_interval("Telemetry Clients", 60 * 1000, [this] { this->send_telemetry_(false); });
+  this->set_interval("Telemetry Clients", 60 * 1000, [this] {
+    this->send_telemetry_(false);
+#ifdef USE_SENSOR
+    this->send_environment_(false);
+#endif
+  });
+#ifdef USE_SENSOR
+  if (this->environment_interval_ms_ > 0) {
+    this->set_interval("Environment Mesh", this->environment_interval_ms_, [this] { this->send_environment_(true); });
+  }
+#endif
   if (this->telemetry_interval_ms_ > 0) {
     this->telemetry_interval_ms_ = std::max<uint32_t>(this->telemetry_interval_ms_, 5 * 60 * 1000);
     this->set_interval("Telemetry Mesh", this->telemetry_interval_ms_, [this] { this->send_telemetry_(true); });

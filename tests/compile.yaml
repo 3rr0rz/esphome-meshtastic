@@ -24,6 +24,32 @@ spi:
   mosi_pin: GPIO7
   miso_pin: GPIO6
 
+i2c:
+  sda: GPIO0
+  scl: GPIO1
+
+sensor:
+  - platform: sht3xd
+    temperature:
+      id: test_temperature
+      name: Test temperature
+    humidity:
+      id: test_humidity
+      name: Test humidity
+    update_interval: 60s
+  - platform: meshtastic
+    meshtastic_id: mesh
+    type: channel_utilization
+    name: Mesh channel utilization
+  - platform: meshtastic
+    meshtastic_id: mesh
+    type: air_util_tx
+    name: Mesh transmit airtime
+  - platform: meshtastic
+    meshtastic_id: mesh
+    type: known_nodes
+    name: Mesh known nodes
+
 sx126x:
   id: radio
   hw_version: sx1262
@@ -46,21 +72,11 @@ sx126x:
 meshtastic:
   - id: mesh
     lora: radio
+    environment:
+      temperature: test_temperature
+      humidity: test_humidity
+      interval: 30min
     client_api:
       port: 80
       tcp_port: 4403
       history: 32
-
-sensor:
-  - platform: meshtastic
-    meshtastic_id: mesh
-    type: channel_utilization
-    name: Mesh channel utilization
-  - platform: meshtastic
-    meshtastic_id: mesh
-    type: air_util_tx
-    name: Mesh transmit airtime
-  - platform: meshtastic
-    meshtastic_id: mesh
-    type: known_nodes
-    name: Mesh known nodes

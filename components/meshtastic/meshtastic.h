@@ -31,6 +31,9 @@
 #ifdef USE_TEXT_SENSOR
 #include "esphome/components/text_sensor/text_sensor.h"
 #endif
+#ifdef USE_SENSOR
+#include "esphome/components/sensor/sensor.h"
+#endif
 
 #include <unordered_set>
 #include <unordered_map>
@@ -335,6 +338,13 @@ class Meshtastic : public Component
   float air_util_tx_();
   meshtastic_DeviceMetrics own_device_metrics_();
   void send_telemetry_(bool mesh);
+  void send_telemetry_packet_(const meshtastic_Telemetry &telemetry, bool mesh);
+#ifdef USE_SENSOR
+  sensor::Sensor *environment_temperature_{nullptr};
+  sensor::Sensor *environment_humidity_{nullptr};
+  uint32_t environment_interval_ms_{0};
+  void send_environment_(bool mesh);
+#endif
   void store_telemetry_(NodeNum from, const meshtastic_Telemetry &t);
  private:
   void schedule_relay_(const std::vector<uint8_t> &packet, const meshtastic_MeshPacket &mp, float snr);
@@ -392,6 +402,11 @@ class Meshtastic : public Component
     this->lora_preamble_ = preamble;
   };
   void set_telemetry_interval(uint32_t ms) { this->telemetry_interval_ms_ = ms; };
+#ifdef USE_SENSOR
+  void set_environment_interval(uint32_t ms) { this->environment_interval_ms_ = ms; }
+  void set_environment_temperature(sensor::Sensor *sensor) { this->environment_temperature_ = sensor; }
+  void set_environment_humidity(sensor::Sensor *sensor) { this->environment_humidity_ = sensor; }
+#endif
   // Local ESPHome sensors use the same accounting as DeviceMetrics.
   bool has_radio_metrics() const { return this->lora_sf_ != 0 && this->lora_bw_hz_ != 0; }
   float get_channel_utilization() { return this->channel_utilization_(); }
